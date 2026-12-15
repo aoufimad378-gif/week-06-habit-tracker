@@ -12,6 +12,7 @@ Test:
 
 import sqlite3
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -92,3 +93,20 @@ def list_checkins(habit_id: int):
             "SELECT day FROM checkins WHERE habit_id = ? ORDER BY day", (habit_id,)
         ).fetchall()
     return [r["day"] for r in rows]
+
+
+@app.get("/habits/{habit_id}/summary")
+def weekly_summary(habit_id: int):
+    today = date.today()
+    first_day = today - timedelta(days=6)
+    with closing(get_db()) as conn:
+        row = conn.execute(
+            """SELECT COUNT(checkins.id) AS count FROM habits
+               LEFT JOIN checkins ON checkins.habit_id = habits.id
+                   AND checkins.day BETWEEN ? AND ?
+               WHERE habits.id = ? GROUP BY habits.id""",
+            (first_day.isoformat(), today.isoformat(), habit_id),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="unknown habit")
+    return {"count": row["count"]}
