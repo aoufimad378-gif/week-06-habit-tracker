@@ -20,3 +20,12 @@ uvicorn main:app --reload   # http://localhost:8000  (docs at /docs)
 - `main.py` — the app
 - `test_main.py` — pytest suite
 - `docs/TASKS.md` — the two features to implement
+
+## Local checks
+
+Install with `python -m pip install -r requirements-dev.txt`. Run
+`python -m black --check main.py test_main.py` for formatting,
+`python -m ruff check main.py test_main.py` for linting, and
+`python -m pytest -q` to verify behavior. Pytest returns exit status 1
+when a test fails. An intentional failing test was run in a temporary
+copy and confirmed this behavior.
