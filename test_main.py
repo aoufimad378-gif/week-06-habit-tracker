@@ -28,8 +28,11 @@ def test_checkin_unknown_habit_404():
 
 
 def test_rejects_blank_name_and_malformed_day():
-    assert client.post("/habits", json={"name": "  "}).status_code == 422
+    blank_name = client.post("/habits", json={"name": "  "})
+    assert blank_name.status_code == 422
+    assert "habit name must not be blank" in blank_name.json()["detail"][0]["msg"]
     habit_id = client.post("/habits", json={"name": "Journal"}).json()["id"]
     for day in ("2026-02-30", "20260922", "yesterday"):
         response = client.post(f"/habits/{habit_id}/checkin", json={"day": day})
         assert response.status_code == 422
+        assert "YYYY-MM-DD" in response.json()["detail"][0]["msg"]
