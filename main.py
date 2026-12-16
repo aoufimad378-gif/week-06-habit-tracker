@@ -12,10 +12,11 @@ Test:
 
 import sqlite3
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 DB_PATH = Path(__file__).parent / "habits.db"
 
@@ -49,9 +50,27 @@ init_db()
 class HabitIn(BaseModel):
     name: str
 
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, name: str) -> str:
+        if not name.strip():
+            raise ValueError("habit name must not be blank")
+        return name
+
 
 class CheckinIn(BaseModel):
-    day: str  # ISO date, e.g. "2026-09-22"
+    day: str
+
+    @field_validator("day")
+    @classmethod
+    def validate_day(cls, day: str) -> str:
+        try:
+            parsed = date.fromisoformat(day)
+        except ValueError:
+            raise ValueError("day must be a valid YYYY-MM-DD date") from None
+        if day != parsed.isoformat():
+            raise ValueError("day must use YYYY-MM-DD format")
+        return day
 
 
 @app.post("/habits")
